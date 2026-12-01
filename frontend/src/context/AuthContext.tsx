@@ -1,6 +1,7 @@
-import { createContext, useState, useContext } from "react";
+import { createContext, useState, useContext, useEffect } from "react";
 import type { AuthProviderProps, AuthContextType } from "../types";
 import { registerUser, loginUser } from "../api/auth";
+import { setUnauthorizedHandler } from "../api/client";
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
@@ -39,6 +40,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setToken(null);
     localStorage.removeItem("token");
   };
+
+  useEffect(() => {
+    setUnauthorizedHandler(logout);
+  }, []);
 
   return (
     <AuthContext.Provider value={{ userId, token, login, register, logout }}>
