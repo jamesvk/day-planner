@@ -30,10 +30,13 @@ export async function apiFetch<T>(
 
   if (res.status === 204) return undefined as T;
 
-  const data = await res.json();
   if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
     if (res.status === 401) onUnauthorized?.();
     throw new ApiError(data.message || "Request failed", res.status);
   }
+
+  const data = await res.json();
+
   return data as T;
 }
