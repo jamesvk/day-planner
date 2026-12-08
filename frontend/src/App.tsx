@@ -9,6 +9,7 @@ import CreateTrip from "./pages/CreateTrip";
 function App() {
   return (
     <Routes>
+      <Route path="*" element={<Navigate to="/trips" replace />} />
       <Route path="/" element={<Navigate to="/trips" replace />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
