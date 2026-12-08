@@ -28,15 +28,26 @@ export async function apiFetch<T>(
     },
   });
 
-  if (res.status === 204) return undefined as T;
+  const text = await res.text();
 
   if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
+    const data = safeParse(text) ?? {};
     if (res.status === 401) onUnauthorized?.();
     throw new ApiError(data.message || "Request failed", res.status);
   }
 
-  const data = await res.json();
+  if (!text) return undefined as T;
+
+  const data = safeParse(text);
+  if (data === null) throw new ApiError("Invalid JSON in response", res.status);
 
   return data as T;
+}
+
+function safeParse(text: string): any | null {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
 }
