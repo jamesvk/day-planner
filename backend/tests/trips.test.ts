@@ -3,6 +3,7 @@ import request from 'supertest';
 import app from '../src/app.js';
 import pool from '../src/db.js';
 import { vi } from 'vitest';
+import { planTrip } from '../src/pipeline/planTrip.js';
 
 beforeEach(async () => {
   await pool.query('TRUNCATE users, trips, scheduled_stops CASCADE');
@@ -157,6 +158,32 @@ describe('POST /api/trips', () => {
       .send({ rawText: 'Random Test Trip Rawtext Input' });
 
     expect(resPost.status).toBe(401);
+  });
+
+  it("returns 429 and does not plan once the user has hit today's limit of 10 plans", async () => {
+    const userA = await registerTestUser();
+
+    for (let i = 0; i < 10; i++) {
+      await pool.query('INSERT INTO plan_attempts (user_id) VALUES ($1)', [
+        userA.body.id,
+      ]);
+    }
+
+    vi.clearAllMocks();
+
+    const resPost = await request(app)
+      .post('/api/trips/')
+      .set('Authorization', `Bearer ${userA.body.accessToken}`)
+      .send({
+        rawText: 'Tomorrow in Paris: Louvre at 10am for 2 hours',
+        name: 'Random Trip Name',
+      });
+
+    expect(resPost.status).toBe(429);
+    expect(resPost.body.message).toBe(
+      "You've reached today's limit of 10 plans. Try again tomorrow.",
+    );
+    expect(planTrip).not.toHaveBeenCalled();
   });
 });
 

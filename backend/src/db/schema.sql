@@ -13,7 +13,7 @@
 -- ALL DATA IS DESTROYED on each run — acceptable pre-launch;
 -- replace with numbered migrations before real user data exists.
 -- ------------------------------------------------------------
-DROP TABLE IF EXISTS scheduled_stops, trips, users CASCADE;
+DROP TABLE IF EXISTS plan_attempts, scheduled_stops, trips, users CASCADE;
 
 -- ------------------------------------------------------------
 -- users
@@ -85,4 +85,21 @@ CREATE TABLE scheduled_stops (
 
 -- Fetch a trip's stops in order (detail view / getTrip subquery).
 CREATE INDEX scheduled_stops_trip_id_idx ON scheduled_stops (trip_id);
+
+
+-- ------------------------------------------------------------
+-- plan_attempts
+-- One row per plan creation, used to enforce a per-user daily
+-- limit. Deliberately NOT linked to trips: an attempt is counted
+-- even if the resulting trip is later deleted. ON DELETE CASCADE
+-- removes a user's attempts when the user is deleted.
+-- ------------------------------------------------------------
+CREATE TABLE plan_attempts (
+    id          UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id     UUID         NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
+-- Count a user's attempts within a time window (daily-limit check).
+CREATE INDEX plan_attempts_user_id_created_at_idx ON plan_attempts (user_id, created_at);
 
